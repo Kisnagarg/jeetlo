@@ -2,44 +2,73 @@
 <img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
 </div>
 
-# Go Do It - Cartoon Motivational Goal Tracker
+# Go Do It 🚀 — Cartoon Motivational Goal Tracker
 
-Commitment app with Razorpay payment integration. Users set goals with financial stakes—if they fail to complete by the deadline, they pay the amount they committed.
+> **"Put money on the line. Stay accountable. Win."**
 
-## Features
+**Go Do It** is a full-stack commitment device that makes goal-setting stick by adding real financial stakes. Users set a goal, pick a deadline, and bet an amount on themselves — if they fail, they pay. It combines behavioral psychology (commitment contracts) with a fun, cartoon-inspired UI to make accountability actually feel good.
 
-- 🎯 **Goal Setting** - Multi-step goal creation with deadline and financial stakes
-- 💳 **Razorpay Payments** - Secure payment processing for failed goals
-- 🔒 **Firebase Authentication** - Email/Google login
-- 📊 **Dashboard** - Track open, completed, and failed goals
-- 🎨 **Cartoon Mascot** - Motivational avatar feedback
-- 🎉 **Confetti Rewards** - Celebration animations on success
+---
 
-## Tech Stack
+## ✨ Features
 
-- **Frontend:** React 19 + Vite + TypeScript + TailwindCSS
-- **Backend:** Vercel Serverless Functions
-- **Database:** Firebase Firestore
-- **Payments:** Razorpay (INR)
-- **Authentication:** Firebase Auth
-- **Hosting:** Vercel
+- 🎯 **5-Step Goal Wizard** — Guided flow: goal → deadline → stakes → identity → confirm
+- 💳 **Real Payment Integration** — Razorpay processes payments (UPI, Cards, Netbanking) securely when a goal is failed
+- 🔒 **Firebase Auth** — Email/password and Google Sign-In with persistent sessions
+- 📊 **Personal Dashboard** — View open, completed, and failed goals in real time
+- 🎨 **Cartoon Mascot** — Mood-reactive avatar that reacts to your progress
+- 🎉 **Confetti Rewards** — Canvas-based confetti celebration on goal confirmation
+- 🔐 **Server-Side Verification** — Backend HMAC-SHA256 signature verification; payments are never trusted from the frontend
+- 📡 **Webhook Support** — Razorpay `payment.captured` webhooks with duplicate prevention
+- 💬 **Floating Motivational Quotes** — Animated quotes drift across the landing page background
 
-## Quick Start
+---
 
-### 1. Setup
+## 🛠 Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | React 19, TypeScript, Vite, TailwindCSS |
+| **Backend** | Vercel Serverless Functions (Node.js) |
+| **Database** | Firebase Firestore |
+| **Auth** | Firebase Authentication |
+| **Payments** | Razorpay (INR — UPI, Cards, Netbanking) |
+| **Hosting** | Vercel |
+| **Animations** | canvas-confetti, CSS transitions |
+
+---
+
+## 🏗 Architecture
+
+```
+Browser (React + Vite)
+    │
+    ├── Firebase Auth   ─────────────────► Google / Email login
+    ├── Firestore       ─────────────────► Goals, user data
+    │
+    └── Vercel Serverless API
+            ├── POST /api/razorpay/create-order    ← Creates Razorpay order (secret key server-side)
+            ├── POST /api/razorpay/verify-payment  ← HMAC-SHA256 signature verification
+            └── POST /api/razorpay/webhook         ← Razorpay event listener (payment.captured)
+```
+
+All secret keys (`RAZORPAY_KEY_SECRET`, Firebase Admin credentials) live **only on the server** — never exposed to the browser.
+
+---
+
+## ⚡ Quick Start
+
+### 1. Clone & Install
 ```bash
+git clone https://github.com/YOUR_USERNAME/go-do-it.git
+cd go-do-it
 npm install
-cp .env.example .env.local
 ```
 
-### 2. Add Credentials
-Edit `.env.local`:
-```
-VITE_RAZORPAY_KEY_ID=your_key_id
-VITE_FIREBASE_API_KEY=your_api_key
-VITE_FIREBASE_AUTH_DOMAIN=your_domain.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your_project_id
-# ... see ENV_SETUP.md for complete list
+### 2. Configure Environment
+```bash
+cp .env.example .env.local
+# Fill in your Firebase and Razorpay credentials
 ```
 
 ### 3. Run
@@ -49,214 +78,82 @@ npm run dev
 
 Visit `http://localhost:5173`
 
-## Documentation
+> See [`.env.example`](.env.example) for the full list of required environment variables.
 
-- **[RAZORPAY_QUICK_START.md](RAZORPAY_QUICK_START.md)** - 5-minute setup guide
-- **[ENV_SETUP.md](ENV_SETUP.md)** - Environment variables configuration
-- **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)** - Deploy to Vercel with Razorpay
-- **[RAZORPAY_INTEGRATION.md](RAZORPAY_INTEGRATION.md)** - Technical architecture
-- **[INTEGRATION_SUMMARY.md](INTEGRATION_SUMMARY.md)** - Architecture diagrams
+---
 
-## Payment Flow
+## 💰 Payment Flow
 
 ```
-User Creates Goal (₹100 stake)
+User sets goal with ₹100–₹1000 stake
          ↓
-Deadline Passes → User Marks "Failed"
+Deadline passes → User marks "FAILED"
          ↓
-Clicks "PAY NOW"
+Clicks "I FAILED — PAY NOW"
          ↓
-Razorpay Checkout (Secure Payment)
+Razorpay Checkout opens (secure iframe)
          ↓
-Backend Verifies Signature
+Frontend sends payment IDs to backend
          ↓
-Goal Status → "failed_paid" ✓
-Payment Saved to Firestore
+Backend verifies HMAC-SHA256 signature
+         ↓
+Firestore updated: goal → "failed_paid"
+Payment record saved ✅
 ```
 
-## How It Works
+---
 
-### Goal Creation
-1. User enters goal text and chooses deadline
-2. Selects financial stake (₹100-₹1000)
-3. Provides email and selects avatar
-4. Goal saved to Firestore with status "open"
+## 🔐 Security
 
-### Completing a Goal
-- User marks goal as "completed" before deadline
-- No payment required
-- Goal saved with status "completed"
-
-### Failed Goal (Payment Required)
-- Deadline passes or user marks as "failed"
-- Payment button appears: "I FAILED - PAY NOW"
-- Click → Razorpay Checkout opens
-- User enters card details
-- Payment processed securely
-- Backend verifies signature
-- Firestore updated: status "failed_paid"
-
-## API Routes
-
-All routes run on Vercel serverless functions:
-
-### `POST /api/razorpay/create-order`
-Creates a Razorpay order (server-side, uses secret key)
-```json
-{
-  "amount": 5000,
-  "taskId": "goal_123",
-  "email": "user@example.com",
-  "goalText": "Complete project"
-}
-```
-
-### `POST /api/razorpay/verify-payment`
-Verifies payment signature (never trust frontend)
-```json
-{
-  "razorpay_payment_id": "pay_123",
-  "razorpay_order_id": "order_123",
-  "razorpay_signature": "signature",
-  "taskId": "goal_123",
-  "userId": "user_id"
-}
-```
-
-### `POST /api/razorpay/webhook`
-Handles Razorpay `payment.captured` webhooks
-- Signature verification
-- Duplicate payment prevention
-- Firestore updates
-
-## Security
-
-- ✅ Secret keys only on backend (Vercel)
-- ✅ HMAC-SHA256 signature verification
+- ✅ Razorpay secret key **never leaves the server**
+- ✅ HMAC-SHA256 payment signature verification on every transaction
 - ✅ Webhook signature validation
-- ✅ Duplicate payment detection
-- ✅ Atomic Firestore transactions
-- ✅ No sensitive data in logs
+- ✅ Duplicate payment prevention via Firestore
+- ✅ Firebase Admin SDK for privileged server-side Firestore writes
+- ✅ All credentials loaded from environment variables
 
-## Environment Variables
+---
 
-**Frontend** (`VITE_*` - safe to expose):
-- `VITE_RAZORPAY_KEY_ID` - Razorpay public key
-- `VITE_FIREBASE_*` - Firebase config
+## 📁 Project Structure
 
-**Backend** (set in Vercel):
-- `RAZORPAY_KEY_SECRET` - Keep secret!
-- `RAZORPAY_WEBHOOK_SECRET` - Keep secret!
-- Firebase credentials
-
-See [ENV_SETUP.md](ENV_SETUP.md) for details.
-
-## Firestore Collections
-
-### `goals`
-```typescript
-{
-  id: string;
-  text: string;
-  deadline: string;
-  amount: number;
-  email: string;
-  avatar: string;
-  status: 'open' | 'completed' | 'failed' | 'failed_paid';
-  userId: string;
-  createdAt: timestamp;
-  paidAt?: timestamp;
-  paymentId?: string;
-}
+```
+├── api/
+│   ├── lib/firebaseAdmin.ts      # Firebase Admin SDK (server-side)
+│   └── razorpay/
+│       ├── create-order.ts       # Creates Razorpay order
+│       ├── verify-payment.ts     # Verifies payment + updates Firestore
+│       └── webhook.ts            # Handles Razorpay webhooks
+├── components/
+│   ├── CommitmentForm.tsx        # 5-step goal creation wizard
+│   ├── Dashboard.tsx             # Goal management dashboard
+│   ├── PaymentButton.tsx         # Razorpay checkout trigger
+│   ├── Mascot.tsx                # Mood-reactive cartoon avatar
+│   └── AuthGate.tsx              # Auth prompt mid-flow
+├── lib/
+│   ├── firebase.ts               # Firebase client config
+│   ├── firestore.ts              # Firestore CRUD helpers
+│   └── razorpay.ts               # Razorpay client helpers
+├── pages/                        # Route-level page components
+├── context/AuthContext.tsx       # Global auth state
+└── .env.example                  # Environment variable template
 ```
 
-### `payments`
-```typescript
-{
-  id: string;
-  userId: string;
-  taskId: string;
-  razorpayPaymentId: string;
-  razorpayOrderId: string;
-  amount: number;
-  status: 'completed' | 'captured';
-  createdAt: timestamp;
-  verifiedAt: timestamp;
-}
-```
+---
 
-## Deployment
+## 🚀 Deploy to Vercel
 
-### To Vercel
-
-1. **Push code**
-   ```bash
-   git push origin main
-   ```
-
-2. **Connect to Vercel**
-   ```bash
-   vercel
-   ```
-
-3. **Set environment variables** (Vercel Dashboard)
-   - All `RAZORPAY_*` variables
-   - All `FIREBASE_*` variables
-
-4. **Configure Razorpay webhook**
-   - URL: `https://your-domain.vercel.app/api/razorpay/webhook`
-   - Event: `payment.captured`
-   - Copy signing secret → Set as `RAZORPAY_WEBHOOK_SECRET`
-
-5. **Deploy**
-   ```bash
-   vercel --prod
-   ```
-
-See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for step-by-step.
-
-## Testing
-
-### Local
 ```bash
-npm run dev
-# Test card: 4111 1111 1111 1111
-# CVV: Any 3 digits
+vercel
 ```
 
-### Production
-Use live Razorpay mode with real cards.
+Set all environment variables in the Vercel Dashboard under **Settings → Environment Variables**.
 
-## Files Structure
+Configure a Razorpay webhook:
+- **URL:** `https://your-domain.vercel.app/api/razorpay/webhook`
+- **Event:** `payment.captured`
 
-```
-project/
-├── api/razorpay/              # Vercel Serverless Functions
-│   ├── create-order.ts
-│   ├── verify-payment.ts
-│   └── webhook.ts
-├── components/                # React Components
-│   ├── PaymentButton.tsx      # NEW: Payment UI
-│   ├── Dashboard.tsx          # UPDATED: Payment section
-│   └── ...
-├── lib/                       # Utilities
-│   ├── firebase.ts           # NEW: Firebase config
-│   ├── firestore.ts          # NEW: Firestore helpers
-│   └── razorpay.ts           # NEW: Razorpay helpers
-├── types.ts                  # UPDATED: Payment types
-├── README.md                 # This file
-├── ENV_SETUP.md             # Environment guide
-├── DEPLOYMENT_GUIDE.md      # Vercel deployment
-└── .env.example             # Environment template
-```
+---
 
-## Support
-
-- **Razorpay Docs:** https://razorpay.com/docs
-- **Firebase Docs:** https://firebase.google.com/docs
-- **Vercel Docs:** https://vercel.com/docs/functions
-- **React Docs:** https://react.dev
-
-## License
+## 📄 License
 
 MIT
